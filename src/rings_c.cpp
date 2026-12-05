@@ -8,6 +8,9 @@
 // Strum fires on the first DSP block after note_on.
 // Amplitude shaped by configurable ADSR envelope.
 
+#ifndef TEST
+#define TEST 1
+#endif
 #include <cstdlib>
 #include <cstring>
 #include <cmath>

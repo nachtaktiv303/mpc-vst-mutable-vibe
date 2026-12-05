@@ -24,7 +24,7 @@ typedef struct {
 } Chorus;
 
 void *chorus_create(float samplerate) {
-    Chorus *c = calloc(1, sizeof(Chorus));
+    Chorus *c = (Chorus *)calloc(1, sizeof(Chorus));
     if (!c) return NULL;
     c->samplerate = samplerate;
     c->rate  = 0.51f;

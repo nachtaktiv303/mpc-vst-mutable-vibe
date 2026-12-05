@@ -51,7 +51,7 @@ static void calc_morph_gains(float m, float *lp_g, float *bp_g, float *hp_g)
 }
 
 void *filter_create(float samplerate) {
-    Filter *f = calloc(1, sizeof(Filter));
+    Filter *f = (Filter *)calloc(1, sizeof(Filter));
     if (!f) return NULL;
     f->samplerate   = samplerate;
     f->cutoff       = 18000.0f;

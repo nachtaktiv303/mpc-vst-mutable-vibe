@@ -8,6 +8,9 @@
 // Amplitude: ADSR envelope applied as VCA on top of Plaits' LPG.
 // patch.decay = 1.0 (LPG open) so our ADSR controls the amplitude fully.
 
+#ifndef TEST
+#define TEST 1
+#endif
 #include <cstdlib>
 #include <cstring>
 #include <cmath>

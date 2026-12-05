@@ -1,30 +1,27 @@
-/* Mutable Vibe MPC -- the Mac "Mutable Vibe" synth ported to an MPC OS native VST2 engine.
+/* Mutable Vibe -- Mutable Instruments Rings + Plaits as one instrument for the Akai MPC (Plugin SDK).
  *
  * Wraps two Mutable engines behind one `model` param: Rings (models 0-5) and a curated set of the
  * melodic Plaits engines (models 6-19; Elements, Noise and Grain are intentionally left out). Both DSP
- * cores are instantiated up front; `model` selects which one plays and renders. It is the thin adapter
- * the mpc-vst-plugins wrapper (wrapper/engine.h) drives, reusing the host-independent C API already
- * exported by the Mac plugin's rings_c.cpp / plaits_c.cpp (create/note_on/set_param/set_adsr/render) --
- * no DSP is touched here. Those wrappers + the eurorack Rings/Plaits/stmlib sources are vendored under
- * src/dsp/ and referenced in vst.json (build.sources). Keep the MPC port and the Mac plugin separate.
+ * cores are instantiated up front; `model` selects which one plays and renders. The host-independent C API
+ * of rings_c.cpp / plaits_c.cpp (create/note_on/set_param/set_adsr/render) is used as is; this file adds the
+ * filter + FX chain, the modulation system and, at the bottom, the mpc::Plugin adapter.
  *
- * Modulation (ported from the Mac PluginProcessor): 4 free envelopes (ENV3-6) and 4 LFOs, each with a
- * target destination + bipolar amount, summed into a per-target offset applied over the base params each
- * render block (applyModulation()). Tempo-sync and the 16-step LFO wave are dropped (the engine.h ABI has
- * no playhead); LFOs are free-running in Hz with waves Sine/Saw-Tri/Fold/Square/S&H. All amounts default
- * to 0 so an untouched patch sounds exactly like the pre-modulation port.
+ * Modulation: 4 free envelopes (ENV3-4 gated by their own ADSR, VEL1/VEL2 from note velocity), mod wheel,
+ * aftertouch and 4 LFOs, each with a destination + bipolar amount, summed into a per-target offset applied
+ * over the base params each render block (compute_mod()). All amounts default to 0.
  *
- * Contract (wrapper/engine.h): 44100 Hz, interleaved int16 stereo, 128-frame blocks. Parameters are
- * string key/value pairs whose keys/ranges come from params.json. The special key "state" serialises
- * the whole instance for the host's project chunk (effGetChunk/effSetChunk). */
+ * Contract: 44100 Hz, float stereo out, MIDI delivered sample-accurately by the adapter. Parameters reach the
+ * engine through apply(state, key, value) (string keys, plain values).
+ *
+ * SPDX-License-Identifier: MIT */
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <cmath>
-extern "C" {
-#include "engine.h"
-}
+#include <string>
+#include <vector>
+#include "mpc_plugin.h"
 
 extern "C" {
 void  *rings_create();
@@ -56,50 +53,17 @@ void   plaits_render(void *h, float *out_L, float *out_R, int n_frames);
 void   plaits_set_filter_params(void *h, float base_hz, float env_amt, float res, float morph,
                                 float key_track, float atk_ms, float dec_ms, float sus,
                                 float rel_ms, int slope);
-
-void  *filter_create(float samplerate);
-void   filter_free(void *ptr);
-void   filter_set_cutoff(void *ptr, float hz);
-void   filter_set_resonance(void *ptr, float r);
-void   filter_set_morph(void *ptr, float m);       /* 0=LP  0.5=BP  1=HP */
-void   filter_set_slope(void *ptr, int slope);     /* 0=12 dB/oct  1=24 dB/oct */
-void   filter_set_fc_smooth(void *ptr, float hz);  /* snap the cutoff smoother (no state flush) */
-void   filter_process(void *ptr, float *in, float *out, int frames);
-
-void  *reverb_create(int sr);
-void   reverb_free(void *r);
-void   reverb_set_decay(void *r, float v);
-void   reverb_set_damping(void *r, float v);
-void   reverb_set_modulate(void *r, float v);
-void   reverb_set_predelay(void *r, float ms);
-void   reverb_set_wet(void *r, float v);
-void   reverb_set_dry(void *r, float v);
-void   reverb_set_hipass(void *r, float v);
-void   reverb_process(void *r, float *in, float *out, int n_frames);
-
-void  *delay_create(int samplerate);
-void   delay_free(void *d);
-void   delay_flush(void *d);
-void   delay_set_time_ms(void *d, float v);
-void   delay_set_feedback(void *d, float v);
-void   delay_set_tone(void *d, float v);
-void   delay_set_flutter(void *d, float v);
-void   delay_set_head_bump(void *d, float v);
-void   delay_set_hipass(void *d, float v);
-void   delay_process(void *d, const float *in, float *out, int n);
-
-void  *chorus_create(float samplerate);
-void   chorus_free(void *ptr);
-void   chorus_set_rate(void *ptr, float hz);
-void   chorus_set_depth(void *ptr, float d);
-void   chorus_set_wet(void *ptr, float w);
-void   chorus_process(void *ptr, float *in, float *out, int frames);
-
-void  *sat_create(float samplerate);
-void   sat_free(void *ptr);
-void   sat_set_amount(void *ptr, float v);
-void   sat_process(void *ptr, float *buf, int frames);
 }
+
+// The FX / filter cores are plain C; compile them into this translation unit (the SDK build only takes
+// src/*.cpp). Their typed handles are used directly.
+extern "C" {
+#include "dsp/filter_c.c"   // C linkage: plaits_c.cpp calls the same filter
+}
+#include "dsp/reverb_c.c"
+#include "dsp/delay_tape_c.c"
+#include "dsp/chorus_c.c"
+#include "dsp/sat_c.c"
 
 /* Minimal linear ADSR, a drop-in for juce::ADSR (linear attack/decay/release). Used for ENV2 (filter env
  * on the Rings path) and ENV3-6 (free modulation envelopes). Times are ms. */
@@ -230,8 +194,11 @@ static const char *kDelayDivLabels[7] = { "1/16", "1/8", "1/8.", "1/4", "1/4.", 
 typedef struct {
     void *rings;
     void *plaits;
-    void *filter;                             /* shared filter for the Rings path */
-    void *reverb, *delay, *chorus, *sat;      /* FX chain */
+    decltype(filter_create(0.f)) filter;      /* shared filter for the Rings path */
+    decltype(reverb_create(0)) reverb;        /* FX chain */
+    decltype(delay_create(0)) delay;
+    decltype(chorus_create(0.f)) chorus;
+    decltype(sat_create(0.f)) sat;
     float structure, brightness, damping, position;
     int   model;                              /* 0..NUM_MODELS-1 */
     float attack, decay, sustain, release;    /* attack/decay/release in ms, sustain 0..1 */
@@ -408,8 +375,7 @@ static void apply(state_t *s, const char *key, double v) {
     else if (!strcmp(key, "delayDiv"))   { int d = (int)(v + 0.5); s->delayDiv = (d < 0 ? 0 : (d > 6 ? 6 : d)); }
 }
 
-static void *create(const char *data_dir) {
-    (void)data_dir;
+static state_t *create() {
     state_t *s = (state_t *)calloc(1, sizeof(state_t));
     if (!s) return NULL;
     s->rings  = rings_create();
@@ -490,8 +456,7 @@ static void *create(const char *data_dir) {
     return s;
 }
 
-static void destroy(void *inst) {
-    state_t *s = (state_t *)inst;
+static void destroy(state_t *s) {
     if (!s) return;
     rings_free(s->rings);
     plaits_free(s->plaits);
@@ -504,8 +469,7 @@ static void destroy(void *inst) {
 }
 
 /* route note messages to the active core, control messages to both so they stay in sync on a switch */
-static void midi(void *inst, const uint8_t *msg, int len) {
-    state_t *s = (state_t *)inst;
+static void midi(state_t *s, const uint8_t *msg, int len) {
     if (len < 2) return;
     int plaits = model_is_plaits(s->model);
     uint8_t st = msg[0] & 0xF0;
@@ -553,168 +517,6 @@ static void midi(void *inst, const uint8_t *msg, int len) {
         break;
     default: break;
     }
-}
-
-static int serialise(state_t *s, char *buf, int len) {
-    int n = snprintf(buf, len,
-        "structure=%.6g;brightness=%.6g;damping=%.6g;position=%.6g;model=%d;"
-        "attack=%.6g;decay=%.6g;sustain=%.6g;release=%.6g;"
-        "filterCutoff=%.6g;filterResonance=%.6g;filterMorph=%.6g;filterSlope=%d;"
-        "reverbDecay=%.6g;reverbDamping=%.6g;reverbWet=%.6g;"
-        "delayTime=%.6g;delayFeedback=%.6g;delayTone=%.6g;delayWet=%.6g;"
-        "chorusRate=%.6g;chorusDepth=%.6g;chorusWet=%.6g;satDrive=%.6g;"
-        "filterEnvAmount=%.6g;env2Attack=%.6g;env2Decay=%.6g;env2Sustain=%.6g;env2Release=%.6g",
-        s->structure, s->brightness, s->damping, s->position, s->model,
-        s->attack, s->decay, s->sustain, s->release,
-        s->filterCutoff, s->filterResonance, s->filterMorph, s->filterSlope,
-        s->reverbDecay, s->reverbDamping, s->reverbWet,
-        s->delayTime, s->delayFeedback, s->delayTone, s->delayWet,
-        s->chorusRate, s->chorusDepth, s->chorusWet, s->satDrive,
-        s->filterEnvAmount, s->env2Attack, s->env2Decay, s->env2Sustain, s->env2Release);
-    if (n < 0 || n >= len) return n;
-    for (int i = 0; i < 4 && n < len; i++) {
-        modenv_t *m = &s->menv[i];
-        n += snprintf(buf + n, len - n,
-            ";env%dAttack=%.6g;env%dDecay=%.6g;env%dSustain=%.6g;env%dRelease=%.6g;env%dTarget=%d;env%dAmount=%.6g",
-            i + 3, m->atk, i + 3, m->dec, i + 3, m->sus, i + 3, m->rel, i + 3, m->target, i + 3, m->amount);
-    }
-    for (int i = 0; i < 4 && n < len; i++) {
-        lfo_t *l = &s->lfo[i];
-        n += snprintf(buf + n, len - n,
-            ";lfo%dRate=%.6g;lfo%dWave=%d;lfo%dShape=%.6g;lfo%dTarget=%d;lfo%dAmount=%.6g;lfo%dBipolar=%d;lfo%dSync=%d;lfo%dDiv=%d",
-            i + 1, l->rate, i + 1, l->wave, i + 1, l->shape, i + 1, l->target, i + 1, l->amount, i + 1, l->bipolar,
-            i + 1, l->sync, i + 1, l->div);
-    }
-    if (n < len)
-        n += snprintf(buf + n, len - n,
-            ";lpgDecay=%.6g;polyphony=%d;octave=%d;delaySync=%d;delayDiv=%d;reverbHipass=%.6g"
-            ";modwheelTarget=%d;modwheelAmount=%.6g;aftertouchTarget=%d;aftertouchAmount=%.6g",
-            s->lpgDecay, s->poly - 1, s->octaveSemis / 12, s->delaySync, s->delayDiv, s->reverbHipass,
-            s->menv[4].target, s->menv[4].amount, s->menv[5].target, s->menv[5].amount);
-    return n;
-}
-
-static void deserialise(state_t *s, const char *str) {
-    char tmp[8192];
-    strncpy(tmp, str, sizeof(tmp) - 1);
-    tmp[sizeof(tmp) - 1] = 0;
-    for (char *tok = strtok(tmp, ";"); tok; tok = strtok(NULL, ";")) {
-        char *eq = strchr(tok, '=');
-        if (!eq) continue;
-        *eq = 0;
-        apply(s, tok, atof(eq + 1));
-    }
-}
-
-static void set_param(void *inst, const char *key, const char *val) {
-    state_t *s = (state_t *)inst;
-    if (!strcmp(key, "state")) { deserialise(s, val); return; }
-    apply(s, key, atof(val));
-}
-
-static int get_param(void *inst, const char *key, char *buf, int buf_len) {
-    state_t *s = (state_t *)inst;
-    if (!strcmp(key, "state"))      return serialise(s, buf, buf_len);
-    if (!strcmp(key, "structure"))  return snprintf(buf, buf_len, "%.6g", s->structure);
-    if (!strcmp(key, "brightness")) return snprintf(buf, buf_len, "%.6g", s->brightness);
-    if (!strcmp(key, "damping"))    return snprintf(buf, buf_len, "%.6g", s->damping);
-    if (!strcmp(key, "position"))   return snprintf(buf, buf_len, "%.6g", s->position);
-    if (!strcmp(key, "model"))      return snprintf(buf, buf_len, "%d",   s->model);
-    if (!strcmp(key, "attack"))     return snprintf(buf, buf_len, "%.6g", s->attack);
-    if (!strcmp(key, "decay"))      return snprintf(buf, buf_len, "%.6g", s->decay);
-    if (!strcmp(key, "sustain"))    return snprintf(buf, buf_len, "%.6g", s->sustain);
-    if (!strcmp(key, "release"))    return snprintf(buf, buf_len, "%.6g", s->release);
-    if (!strcmp(key, "filterCutoff"))    return snprintf(buf, buf_len, "%.6g", s->filterCutoff);
-    if (!strcmp(key, "filterResonance")) return snprintf(buf, buf_len, "%.6g", s->filterResonance);
-    if (!strcmp(key, "filterMorph"))     return snprintf(buf, buf_len, "%.6g", s->filterMorph);   /* unused (morph killed) */
-    if (!strcmp(key, "filterSlope"))     return snprintf(buf, buf_len, "%d",   s->filterSlope);
-    if (!strcmp(key, "reverbDecay"))     return snprintf(buf, buf_len, "%.6g", s->reverbDecay);
-    if (!strcmp(key, "reverbDamping"))   return snprintf(buf, buf_len, "%.6g", s->reverbDamping);
-    if (!strcmp(key, "reverbWet"))       return snprintf(buf, buf_len, "%.6g", s->reverbWet);
-    if (!strcmp(key, "reverbHipass"))    return snprintf(buf, buf_len, "%.6g", s->reverbHipass);
-    if (!strcmp(key, "delayTime")) {     /* string display: synced -> division + resulting ms, free -> ms */
-        if (s->delaySync) {
-            float ms = kDelayDivBeats[s->delayDiv] * 60000.f / (s->bpm > 1.f ? s->bpm : 120.f);
-            return snprintf(buf, buf_len, "%.0f ms (%s)", ms, kDelayDivLabels[s->delayDiv]);   /* ms first: knob norm stays sane */
-        }
-        return snprintf(buf, buf_len, "%.0f ms", s->delayTime);
-    }
-    if (!strcmp(key, "delayFeedback"))   return snprintf(buf, buf_len, "%.6g", s->delayFeedback);
-    if (!strcmp(key, "delayTone"))       return snprintf(buf, buf_len, "%.6g", s->delayTone);
-    if (!strcmp(key, "delayWet"))        return snprintf(buf, buf_len, "%.6g", s->delayWet);
-    if (!strcmp(key, "chorusRate"))      return snprintf(buf, buf_len, "%.6g", s->chorusRate);
-    if (!strcmp(key, "chorusDepth"))     return snprintf(buf, buf_len, "%.6g", s->chorusDepth);
-    if (!strcmp(key, "chorusWet"))       return snprintf(buf, buf_len, "%.6g", s->chorusWet);
-    if (!strcmp(key, "satDrive"))        return snprintf(buf, buf_len, "%.6g", s->satDrive);
-    if (!strcmp(key, "filterEnvAmount")) return snprintf(buf, buf_len, "%.6g", s->filterEnvAmount);
-    if (!strcmp(key, "env2Attack"))      return snprintf(buf, buf_len, "%.6g", s->env2Attack);
-    if (!strcmp(key, "env2Decay"))       return snprintf(buf, buf_len, "%.6g", s->env2Decay);
-    if (!strcmp(key, "env2Sustain"))     return snprintf(buf, buf_len, "%.6g", s->env2Sustain);
-    if (!strcmp(key, "env2Release"))     return snprintf(buf, buf_len, "%.6g", s->env2Release);
-    if (!strncmp(key, "env", 3) && key[3] >= '3' && key[3] <= '6') {
-        modenv_t *m = &s->menv[key[3] - '3'];
-        const char *f = key + 4;
-        if (!strcmp(f, "Attack"))  return snprintf(buf, buf_len, "%.6g", m->atk);
-        if (!strcmp(f, "Decay"))   return snprintf(buf, buf_len, "%.6g", m->dec);
-        if (!strcmp(f, "Sustain")) return snprintf(buf, buf_len, "%.6g", m->sus);
-        if (!strcmp(f, "Release")) return snprintf(buf, buf_len, "%.6g", m->rel);
-        if (!strcmp(f, "Target"))  return snprintf(buf, buf_len, "%d",   m->target);
-        if (!strcmp(f, "Amount"))  return snprintf(buf, buf_len, "%.6g", m->amount);
-    }
-    if (!strncmp(key, "modwheel", 8) || !strncmp(key, "aftertouch", 10)) {
-        modenv_t *m = &s->menv[key[0] == 'm' ? 4 : 5];
-        const char *f = key + (key[0] == 'm' ? 8 : 10);
-        if (!strcmp(f, "Target")) return snprintf(buf, buf_len, "%d",   m->target);
-        if (!strcmp(f, "Amount")) return snprintf(buf, buf_len, "%.6g", m->amount);
-    }
-    if (!strncmp(key, "lfo", 3) && key[3] >= '1' && key[3] <= '4') {
-        lfo_t *l = &s->lfo[key[3] - '1'];
-        const char *f = key + 4;
-        if (!strcmp(f, "Rate"))    return snprintf(buf, buf_len, "%.6g", l->rate);
-        if (!strcmp(f, "Wave"))    return snprintf(buf, buf_len, "%d",   l->wave);
-        if (!strcmp(f, "Shape"))   return snprintf(buf, buf_len, "%.6g", l->shape);
-        if (!strcmp(f, "Target"))  return snprintf(buf, buf_len, "%d",   l->target);
-        if (!strcmp(f, "Amount"))  return snprintf(buf, buf_len, "%.6g", l->amount);
-        if (!strcmp(f, "Bipolar")) return snprintf(buf, buf_len, "%d",   l->bipolar);
-        if (!strcmp(f, "Sync"))    return snprintf(buf, buf_len, "%d",   l->sync);
-        if (!strcmp(f, "Div"))     return snprintf(buf, buf_len, "%d",   l->div);
-    }
-    if (!strcmp(key, "lpgDecay"))  return snprintf(buf, buf_len, "%.6g", s->lpgDecay);
-    if (!strcmp(key, "polyphony")) return snprintf(buf, buf_len, "%d",   s->poly - 1);   /* -> enum index 0..3 */
-    if (!strcmp(key, "octave"))    return snprintf(buf, buf_len, "%d",   s->octaveSemis / 12);
-    if (!strcmp(key, "delaySync")) return snprintf(buf, buf_len, "%d",   s->delaySync);
-    if (!strcmp(key, "delayDiv"))  return snprintf(buf, buf_len, "%d",   s->delayDiv);
-    /* dynamic_name (wrapper asks "<key>_name"): the four macro knobs and LPG decay read differently on the
-     * Plaits engines (model >= 6) than on Rings. The static params.json name is the Rings label. */
-    {
-        size_t klen = strlen(key);
-        if (klen > 5 && !strcmp(key + klen - 5, "_name")) {
-            int plaits = s->model >= 6;
-            if (!strcmp(key, "structure_name"))  return snprintf(buf, buf_len, "%s", plaits ? "HARMONICS" : "STRUCTURE");
-            if (!strcmp(key, "brightness_name")) return snprintf(buf, buf_len, "%s", plaits ? "TIMBRE"    : "BRIGHTNESS");
-            if (!strcmp(key, "damping_name"))    return snprintf(buf, buf_len, "%s", plaits ? "MORPH"     : "DAMPING");
-            if (!strcmp(key, "position_name"))   return snprintf(buf, buf_len, "%s", plaits ? "LPG COLOR" : "POSITION");
-            if (!strcmp(key, "lpgDecay_name"))   return snprintf(buf, buf_len, "%s", plaits ? "LPG DECAY" : " ");
-        }
-    }
-    /* dynamic_display (wrapper asks "<key>_display"): delayTime shows the tempo-sync division (composed by the
-     * plain "delayTime" case above); every other dynamic_display param is a 0..1 knob shown as a 0..100 percent. */
-    {
-        size_t klen = strlen(key);
-        if (klen > 8 && !strcmp(key + klen - 8, "_display")) {
-            char base[64];
-            int bl = (int)(klen - 8);
-            if (bl >= (int)sizeof base) bl = (int)sizeof base - 1;
-            memcpy(base, key, bl);
-            base[bl] = 0;
-            if (!strcmp(base, "delayTime")) return get_param(inst, "delayTime", buf, buf_len);
-            char vb[32];
-            if (get_param(inst, base, vb, sizeof vb) > 0)
-                return snprintf(buf, buf_len, "%.0f", atof(vb) * 100.0);
-            return 0;
-        }
-    }
-    return 0;
 }
 
 /* Advance ENV3-6 + LFO1-4 by `frames` samples and sum their contributions per modulation target.
@@ -765,15 +567,15 @@ static void compute_mod(state_t *s, int frames, float *modVals) {
 /* Clean below the knee (-2.5 dBFS), then a tanh knee up to full scale. A global tanh would colour even a
  * single voice; the knee keeps quiet material bit-exact and only rounds the peaks that polyphony stacks up.
  * Replaces the old hard clip so summed voices / FX overshoot saturate softly instead of tearing. */
-static inline float soft_clip(float x) {
+static inline float master_clip(float x) {
     const float knee = 0.75f;
     float a = fabsf(x);
     if (a <= knee) return x;
     return copysignf(knee + (1.0f - knee) * tanhf((a - knee) / (1.0f - knee)), x);
 }
 
-static void render(void *inst, int16_t *out_lr, int frames) {
-    state_t *s = (state_t *)inst;
+/* Render `frames` samples of float stereo into outL/outR (overwritten). */
+static void render(state_t *s, float *outL, float *outR, int frames) {
     int plaits = model_is_plaits(s->model);
 
     /* ── Modulation: advance sources once per block, apply offsets over the base params ── */
@@ -793,6 +595,15 @@ static void render(void *inst, int16_t *out_lr, int frames) {
             if (plaits) plaits_set_param(s->plaits, k, engBase[k]); else rings_set_param(s->rings, k, engBase[k]);
             s->modActive[t] = 0;
         }
+    }
+
+    /* LPG decay (Plaits only): base+mod when active, restore base when it stops */
+    if (fabsf(modVals[MOD_LPGDECAY]) > 0.001f) {
+        if (plaits) plaits_set_param(s->plaits, 4, clampf(s->lpgDecay + modVals[MOD_LPGDECAY], 0.f, 1.f));
+        s->modActive[MOD_LPGDECAY] = 1;
+    } else if (s->modActive[MOD_LPGDECAY]) {
+        plaits_set_param(s->plaits, 4, s->lpgDecay);
+        s->modActive[MOD_LPGDECAY] = 0;
     }
 
     /* filter resonance/morph/cutoff modulation (cutoff handled per-chunk below for the Rings path) */
@@ -883,14 +694,231 @@ static void render(void *inst, int16_t *out_lr, int frames) {
         sat_process(s->sat, mix, c);
 
         for (int i = 0; i < c; i++) {
-            float l = soft_clip(mix[i * 2]);
-            float r = soft_clip(mix[i * 2 + 1]);
-            out_lr[(done + i) * 2]     = (int16_t)lrintf(l * 32767.0f);
-            out_lr[(done + i) * 2 + 1] = (int16_t)lrintf(r * 32767.0f);
+            float l = master_clip(mix[i * 2]);
+            float r = master_clip(mix[i * 2 + 1]);
+            /* flush denormals: the MPC host flushes them on 32-bit, but not on every CPU */
+            outL[done + i] = fabsf(l) < 1e-20f ? 0.f : l;
+            outR[done + i] = fabsf(r) < 1e-20f ? 0.f : r;
         }
         done += c;
     }
 }
 
-static const mpc_engine_t ENGINE = { create, destroy, midi, set_param, get_param, render };
-extern "C" const mpc_engine_t *mpc_engine(void) { return &ENGINE; }
+
+// ---------------------------------------------------------------------------------------------------
+// MPC Plugin SDK adapter
+// ---------------------------------------------------------------------------------------------------
+namespace {
+
+// Destinations as shown to the user (the engine's MORPH target is gone: the filter morph was retired).
+const std::vector<std::string> kTargetNames = { "None", "Structure", "Brightness", "Damping", "Position", "LPG Decay",
+                                                "Cutoff", "Resonance", "Rev Decay", "Rev Wet", "Dly Time", "Dly Fbk" };
+const std::vector<std::string> kModelNames = { "R: Modal", "R: Sympathetic", "R: Inharm String", "R: FM Voice",
+    "R: Quantized", "R: Reverb String", "P: VA VCF", "P: Phase Dist", "P: Wave Terrain", "P: String Machine",
+    "P: Chiptune", "P: Virtual Analog", "P: Waveshaping", "P: FM", "P: Additive", "P: Wavetable", "P: Chord",
+    "P: Swarm", "P: String", "P: Modal Synth" };
+const std::vector<std::string> kDelayDivNames = { "1/16", "1/8", "1/8.", "1/4", "1/4.", "1/2", "1/1" };
+const std::vector<std::string> kLfoDivNames   = { "1/16", "1/8", "1/4", "1/2", "1/1", "2/1", "4/1" };
+const std::vector<std::string> kWaveNames     = { "Sine", "Saw-Tri", "Fold", "Square", "S&H" };
+
+// One row per host parameter: how it is declared and how its value reaches apply().
+struct Spec
+{
+    enum Kind { Float, Log, Choice, Int } kind;
+    std::string id, name, key;      // id/name for the host, key for apply()
+    float min, max, def;
+    std::string unit;
+    int decimals;
+    float skew;                     // Float only (<1 = more resolution at the low end)
+    float scale, offset;            // engine value = (plain + offset) * scale
+    std::vector<std::string> choices;
+    bool targetRemap;               // choice index -> engine MOD_* id (skips the retired MORPH slot)
+};
+
+} // namespace
+
+class MutableVibe : public mpc::Plugin
+{
+public:
+    static mpc::PluginInfo makeInfo()
+    {
+        mpc::PluginInfo i;
+        i.name = "Mutable Vibe";
+        i.vendor = "nachtaktiv303";
+        i.uniqueId = MPC_FOURCC('M', 't', 'V', 'b');   // == "uid" in plugin.json
+        i.version = 1100;
+        i.isInstrument = true;
+        i.numInputs = 0;
+        i.numOutputs = 2;
+        i.tailSamples = 0;
+        return i;
+    }
+
+    MutableVibe() : mpc::Plugin(makeInfo())
+    {
+        using S = Spec;
+        auto pct = [&](const char* id, const char* name, const char* key, float def, float lo = 0.f, float hi = 100.f) {
+            specs_.push_back({S::Float, id, name, key, lo, hi, def, "%", 0, 1.f, 0.01f, 0.f, {}, false}); };
+        auto ms = [&](const char* id, const char* name, const char* key, float lo, float hi, float def) {
+            specs_.push_back({S::Float, id, name, key, lo, hi, def, "ms", 0, 0.5f, 1.f, 0.f, {}, false}); };
+        auto choice = [&](const char* id, const char* name, const char* key, const std::vector<std::string>& c, int def, bool remap = false) {
+            specs_.push_back({S::Choice, id, name, key, 0.f, 0.f, (float)def, "", 0, 1.f, 1.f, 0.f, c, remap}); };
+        auto amount = [&](const char* id, const char* name, const char* key) { pct(id, name, key, 0.f, -100.f, 100.f); };
+
+        // The first parameter gets nudged by the MPC on every prepare, so it must be harmless: a macro knob.
+        pct("structure", "Structure/Harm", "structure", 50.f);
+        pct("brightness", "Bright/Timbre", "brightness", 50.f);
+        pct("damping", "Damping/Morph", "damping", 50.f);
+        pct("position", "Position/Color", "position", 30.f);
+        choice("model", "Model", "model", kModelNames, 1);
+        pct("lpgDecay", "LPG Decay", "lpgDecay", 100.f);
+        choice("polyphony", "Polyphony", "polyphony", {"1 Voice", "2 Voices", "3 Voices", "4 Voices"}, 3);
+        specs_.push_back({S::Int, "octave", "Octave", "octave", -2.f, 2.f, 0.f, "", 0, 1.f, 1.f, 0.f, {}, false});
+        ms("attack", "Attack", "attack", 0.f, 2000.f, 2.f);
+        ms("decay", "Decay", "decay", 0.f, 2000.f, 400.f);
+        pct("sustain", "Sustain", "sustain", 80.f);
+        ms("release", "Release", "release", 0.f, 2000.f, 600.f);
+
+        specs_.push_back({S::Log, "filterCutoff", "Cutoff", "filterCutoff", 20.f, 20000.f, 20000.f, "Hz", 0, 1.f, 1.f, 0.f, {}, false});
+        pct("filterResonance", "Resonance", "filterResonance", 0.f);
+        choice("filterSlope", "Slope", "filterSlope", {"12 dB", "24 dB"}, 1);
+        pct("filterEnvAmount", "Filter Env", "filterEnvAmount", 0.f);
+        ms("env2Attack", "Fenv Attack", "env2Attack", 1.f, 4000.f, 10.f);
+        ms("env2Decay", "Fenv Decay", "env2Decay", 10.f, 3000.f, 300.f);
+        pct("env2Sustain", "Fenv Sustain", "env2Sustain", 0.f);
+        ms("env2Release", "Fenv Release", "env2Release", 50.f, 8000.f, 500.f);
+
+        pct("reverbDecay", "Rev Decay", "reverbDecay", 70.f);
+        pct("reverbDamping", "Rev Damping", "reverbDamping", 0.f);
+        pct("reverbHipass", "Rev HiPass", "reverbHipass", 0.f);
+        pct("reverbWet", "Reverb", "reverbWet", 0.f);
+        choice("delaySync", "Dly Sync", "delaySync", {"Free", "Sync"}, 1);
+        choice("delayDiv", "Dly Div", "delayDiv", kDelayDivNames, 3);
+        specs_.push_back({S::Log, "delayTime", "Dly Time", "delayTime", 10.f, 2000.f, 300.f, "ms", 0, 1.f, 1.f, 0.f, {}, false});
+        pct("delayFeedback", "Dly Feedback", "delayFeedback", 30.f);
+        specs_.push_back({S::Float, "delayTone", "Dly Tone", "delayTone", -100.f, 100.f, 0.f, "", 0, 1.f, 0.005f, 100.f, {}, false});
+        pct("delayWet", "Delay", "delayWet", 0.f);
+        specs_.push_back({S::Log, "chorusRate", "Chorus Rate", "chorusRate", 0.05f, 8.f, 0.5f, "Hz", 2, 1.f, 1.f, 0.f, {}, false});
+        pct("chorusDepth", "Chorus Depth", "chorusDepth", 30.f);
+        pct("chorusWet", "Chorus", "chorusWet", 0.f);
+        pct("satDrive", "Drive", "satDrive", 0.f);
+
+        for (int n = 3; n <= 4; ++n)
+        {
+            const std::string e = "env" + std::to_string(n), N = "Env" + std::to_string(n);
+            ms((e + "Attack").c_str(),  (N + " Attack").c_str(),  (e + "Attack").c_str(),  1.f, 4000.f, 10.f);
+            ms((e + "Decay").c_str(),   (N + " Decay").c_str(),   (e + "Decay").c_str(),   10.f, 3000.f, 300.f);
+            pct((e + "Sustain").c_str(), (N + " Sustain").c_str(), (e + "Sustain").c_str(), 0.f);
+            ms((e + "Release").c_str(), (N + " Release").c_str(), (e + "Release").c_str(), 50.f, 8000.f, 500.f);
+            choice((e + "Target").c_str(), (N + " Dest").c_str(), (e + "Target").c_str(), kTargetNames, 0, true);
+            amount((e + "Amount").c_str(), (N + " Amount").c_str(), (e + "Amount").c_str());
+        }
+        for (int n = 5; n <= 6; ++n)   // velocity slots (engine keys env5*/env6*)
+        {
+            const std::string e = "env" + std::to_string(n), N = "Vel" + std::to_string(n - 4);
+            choice((e + "Target").c_str(), (N + " Dest").c_str(), (e + "Target").c_str(), kTargetNames, 0, true);
+            amount((e + "Amount").c_str(), (N + " Amount").c_str(), (e + "Amount").c_str());
+        }
+        for (int n = 1; n <= 4; ++n)
+        {
+            const std::string l = "lfo" + std::to_string(n), N = "LFO" + std::to_string(n);
+            specs_.push_back({S::Log, l + "Rate", N + " Rate", l + "Rate", 0.05f, 20.f, 1.f, "Hz", 2, 1.f, 1.f, 0.f, {}, false});
+            choice((l + "Wave").c_str(), (N + " Wave").c_str(), (l + "Wave").c_str(), kWaveNames, 0);
+            pct((l + "Shape").c_str(), (N + " Shape").c_str(), (l + "Shape").c_str(), 0.f);
+            choice((l + "Target").c_str(), (N + " Dest").c_str(), (l + "Target").c_str(), kTargetNames, 0, true);
+            amount((l + "Amount").c_str(), (N + " Amount").c_str(), (l + "Amount").c_str());
+            choice((l + "Bipolar").c_str(), (N + " Polarity").c_str(), (l + "Bipolar").c_str(), {"Unipolar", "Bipolar"}, 0);
+            choice((l + "Sync").c_str(), (N + " Sync").c_str(), (l + "Sync").c_str(), {"Free", "Sync"}, 0);
+            choice((l + "Div").c_str(), (N + " Div").c_str(), (l + "Div").c_str(), kLfoDivNames, 2);
+        }
+        choice("modwheelTarget", "MW Dest", "modwheelTarget", kTargetNames, 0, true);
+        amount("modwheelAmount", "MW Amount", "modwheelAmount");
+        choice("aftertouchTarget", "AT Dest", "aftertouchTarget", kTargetNames, 0, true);
+        amount("aftertouchAmount", "AT Amount", "aftertouchAmount");
+
+        for (const Spec& sp : specs_)
+        {
+            switch (sp.kind)
+            {
+                case S::Float:  addParam(mpc::floatParam(sp.id.c_str(), sp.name.c_str(), sp.min, sp.max, sp.def, sp.unit.c_str(), sp.decimals, sp.skew)); break;
+                case S::Log:    addParam(mpc::logParam(sp.id.c_str(), sp.name.c_str(), sp.min, sp.max, sp.def, sp.unit.c_str(), sp.decimals)); break;
+                case S::Choice: addParam(mpc::choiceParam(sp.id.c_str(), sp.name.c_str(), sp.choices, (int)sp.def)); break;
+                case S::Int:    addParam(mpc::intParam(sp.id.c_str(), sp.name.c_str(), (int)sp.min, (int)sp.max, (int)sp.def, sp.unit.c_str())); break;
+            }
+        }
+        cache_.assign(specs_.size(), std::nanf(""));
+    }
+
+    ~MutableVibe() override { destroy(state_); state_ = nullptr; }
+
+    void prepare(double /*sampleRate*/, int /*maxBlockSize*/) override
+    {
+        destroy(state_);                     // the DSP is fixed at 44.1 kHz, the MPC's only rate
+        state_ = create();
+        std::fill(cache_.begin(), cache_.end(), std::nanf(""));
+        if (state_) pushParams(120.0);
+    }
+
+    void reset() override
+    {
+        if (!state_) return;                 // transport stop / resume: release everything that is sounding
+        rings_all_notes_off(state_->rings);
+        plaits_all_notes_off(state_->plaits);
+        state_->noteCount_ = 0;
+        envs_reset(state_);
+    }
+
+    void process(mpc::ProcessContext& ctx) override
+    {
+        float* outL = ctx.outputs[0];
+        float* outR = ctx.numOutputs > 1 ? ctx.outputs[1] : ctx.outputs[0];
+        if (!state_)
+        {
+            std::memset(outL, 0, sizeof(float) * (size_t)ctx.numFrames);
+            if (outR != outL) std::memset(outR, 0, sizeof(float) * (size_t)ctx.numFrames);
+            return;
+        }
+        pushParams(ctx.transport.bpm);
+
+        // Render up to each MIDI event, apply it, continue: notes start on their exact sample.
+        int pos = 0;
+        for (int e = 0; e < ctx.numMidiEvents; ++e)
+        {
+            const mpc::MidiEvent& ev = ctx.midi[e];
+            const int at = ev.sampleOffset < ctx.numFrames ? ev.sampleOffset : ctx.numFrames - 1;
+            if (at > pos) { render(state_, outL + pos, outR + pos, at - pos); pos = at; }
+            midi(state_, ev.data, ev.size);
+        }
+        if (pos < ctx.numFrames) render(state_, outL + pos, outR + pos, ctx.numFrames - pos);
+        if (outR == outL) return;
+        for (int i = 0; i < ctx.numFrames; ++i)       // never hand the host a NaN
+        {
+            if (!std::isfinite(outL[i])) outL[i] = 0.f;
+            if (!std::isfinite(outR[i])) outR[i] = 0.f;
+        }
+    }
+
+    // Value text for the delay time while synced is handled by the page (Time hides when Sync is on).
+private:
+    void pushParams(double bpm)
+    {
+        const float b = bpm > 1.0 ? (float)bpm : 120.f;
+        if (state_->bpm != b) state_->bpm = b;
+        for (size_t i = 0; i < specs_.size(); ++i)
+        {
+            const float v = get((int)i);
+            if (cache_[i] == v) continue;            // NaN never compares equal: the first call applies everything
+            cache_[i] = v;
+            const Spec& sp = specs_[i];
+            double engine = ((double)v + sp.offset) * sp.scale;
+            if (sp.targetRemap) engine = v >= 8.f ? v + 1.f : v;   // skip the retired MORPH destination
+            apply(state_, sp.key.c_str(), engine);
+        }
+    }
+
+    state_t* state_ = nullptr;
+    std::vector<Spec> specs_;
+    std::vector<float> cache_;
+};
+
+MPC_PLUGIN_ENTRY(MutableVibe)

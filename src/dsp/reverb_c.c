@@ -136,7 +136,7 @@ static void hadamard8(float *v) {
 
 /* ── Konstruktor ───────────────────────────────────────────────────────── */
 FDNReverb *reverb_create(int sr) {
-    FDNReverb *r = calloc(1, sizeof(FDNReverb));
+    FDNReverb *r = (FDNReverb *)calloc(1, sizeof(FDNReverb));
     if (!r) return NULL;
     r->sr = sr;
     float sc = (float)sr / 44100.0f;

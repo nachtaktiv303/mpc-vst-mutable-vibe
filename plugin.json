@@ -1,0 +1,17 @@
+{
+  "name": "Mutable Vibe",
+  "manufacturer": "nachtaktiv303",
+  "version": "1.1.0",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "MtVb",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file32": "VST/mutable-vibe-arm32.so",
+  "file64": "VST/mutable-vibe-arm64.so",
+  "description": "Mutable Instruments Rings and Plaits in one synth: 6 resonator models and 14 macro-oscillator engines, filter, FX, envelopes, LFOs and a mod matrix.",
+  "author": "nachtaktiv303",
+  "url": "https://github.com/nachtaktiv303/mpc-vst-mutable-vibe",
+  "license": "MIT"
+}
