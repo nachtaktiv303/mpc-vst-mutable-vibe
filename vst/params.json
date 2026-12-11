@@ -121,7 +121,7 @@
       "default": 0.0
     },
     {
-      "key": "filterSlope",
+      "key": "filterSlope", "refresh_display": true,
       "name": "SLOPE",
       "options": [
         "12 DB",
@@ -548,7 +548,7 @@
       "default": 0.0
     },
     {
-      "key": "lfo1Bipolar",
+      "key": "lfo1Bipolar", "refresh_display": true,
       "name": "LFO1 POLARITY",
       "options": [
         "UNIPOLAR",
@@ -612,7 +612,7 @@
       "default": 0.0
     },
     {
-      "key": "lfo2Bipolar",
+      "key": "lfo2Bipolar", "refresh_display": true,
       "name": "LFO2 POLARITY",
       "options": [
         "UNIPOLAR",
@@ -676,7 +676,7 @@
       "default": 0.0
     },
     {
-      "key": "lfo3Bipolar",
+      "key": "lfo3Bipolar", "refresh_display": true,
       "name": "LFO3 POLARITY",
       "options": [
         "UNIPOLAR",
@@ -740,7 +740,7 @@
       "default": 0.0
     },
     {
-      "key": "lfo4Bipolar",
+      "key": "lfo4Bipolar", "refresh_display": true,
       "name": "LFO4 POLARITY",
       "options": [
         "UNIPOLAR",
@@ -801,7 +801,7 @@
       "default": "1/4"
     },
     {
-      "key": "lfo1Sync",
+      "key": "lfo1Sync", "refresh_display": true,
       "name": "LFO1 SYNC",
       "options": [
         "FREE",
@@ -824,7 +824,7 @@
       "default": "1/4"
     },
     {
-      "key": "lfo2Sync",
+      "key": "lfo2Sync", "refresh_display": true,
       "name": "LFO2 SYNC",
       "options": [
         "FREE",
@@ -847,7 +847,7 @@
       "default": "1/4"
     },
     {
-      "key": "lfo3Sync",
+      "key": "lfo3Sync", "refresh_display": true,
       "name": "LFO3 SYNC",
       "options": [
         "FREE",
@@ -870,7 +870,7 @@
       "default": "1/4"
     },
     {
-      "key": "lfo4Sync",
+      "key": "lfo4Sync", "refresh_display": true,
       "name": "LFO4 SYNC",
       "options": [
         "FREE",

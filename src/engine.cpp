@@ -820,6 +820,14 @@ static void render(void *inst, int16_t *out_lr, int frames) {
     }
 
     /* reverb / delay modulation (base+mod when active, restore base when it stops) */
+    /* LPG decay (Plaits only): base+mod when active, restore base when it stops */
+    if (fabsf(modVals[MOD_LPGDECAY]) > 0.001f) {
+        if (plaits) plaits_set_param(s->plaits, 4, clampf(s->lpgDecay + modVals[MOD_LPGDECAY], 0.f, 1.f));
+        s->modActive[MOD_LPGDECAY] = 1;
+    } else if (s->modActive[MOD_LPGDECAY]) {
+        plaits_set_param(s->plaits, 4, s->lpgDecay);
+        s->modActive[MOD_LPGDECAY] = 0;
+    }
     if (fabsf(modVals[MOD_REVDECAY]) > 0.001f) { reverb_set_decay(s->reverb, clampf(s->reverbDecay + modVals[MOD_REVDECAY], 0.f, 1.f)); s->modActive[MOD_REVDECAY] = 1; }
     else if (s->modActive[MOD_REVDECAY]) { reverb_set_decay(s->reverb, s->reverbDecay); s->modActive[MOD_REVDECAY] = 0; }
     if (fabsf(modVals[MOD_REVWET]) > 0.001f) { reverb_set_wet(s->reverb, clampf(s->reverbWet + modVals[MOD_REVWET], 0.f, 1.f)); s->modActive[MOD_REVWET] = 1; }
@@ -868,6 +876,10 @@ static void render(void *inst, int16_t *out_lr, int frames) {
             filter_process(s->filter, mix, mix, c);
         }
 
+        /* Drive, then chorus (internal wet), both in place and ahead of the sends */
+        sat_process(s->sat, mix, c);
+        chorus_process(s->chorus, mix, mix, c);
+
         /* Reverb send: dry=0 so reverb_process yields wet only, added back onto the dry mix */
         for (int i = 0; i < n2; i++) rvb[i] = mix[i];
         reverb_process(s->reverb, rvb, rvb, c);
@@ -877,10 +889,6 @@ static void render(void *inst, int16_t *out_lr, int frames) {
         for (int i = 0; i < n2; i++) snd[i] = mix[i] * s->delayWet;
         delay_process(s->delay, snd, dly, c);
         for (int i = 0; i < n2; i++) mix[i] += dly[i];
-
-        /* Chorus (internal wet) then Saturation, both in place */
-        chorus_process(s->chorus, mix, mix, c);
-        sat_process(s->sat, mix, c);
 
         for (int i = 0; i < c; i++) {
             float l = soft_clip(mix[i * 2]);

@@ -5,6 +5,7 @@
   "version": 1000,
   "so": "mutable_vibe_mpc.so",
   "params": "params.json",
+  "defines": {"SAMPLE_ACCURATE": 1},
   "layout": "layout.conf",
   "art": "html",
   "build": {
