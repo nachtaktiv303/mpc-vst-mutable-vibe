@@ -20,11 +20,11 @@ on:
 
 jobs:
   release:
-    uses: open-mpc/mpc-vst-plugins/.github/workflows/vst-release.yml@43bf04b2beb729b02b5181c7587c1b440bbbbb4d
+    uses: open-mpc/mpc-vst-plugins/.github/workflows/vst-release.yml@c383e29afd9d86d29dc67d1b2ed69106e27d0e50
     permissions:
       contents: write
     with:
-      tools_ref: 43bf04b2beb729b02b5181c7587c1b440bbbbb4d
+      tools_ref: c383e29afd9d86d29dc67d1b2ed69106e27d0e50
       tag: mutable-vibe-vst-v${{ inputs.version }}
       version: ${{ inputs.version }}
       sdk_project: .
