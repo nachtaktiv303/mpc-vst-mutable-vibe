@@ -1,468 +1,457 @@
 {
-  "kit": "violet",
-  "qlinkGroups": "rows",
-  "pages": [
+ "kit": "violet",
+ "qlinkGroups": "rows",
+ "pages": [
+  {
+   "name": "SYNTH",
+   "controls": [
     {
-      "name": "SYNTH",
-      "controls": [
-        {
-          "param": "Model",
-          "widget": "knob",
-          "overlay": "knob"
-        },
-        {
-          "param": "Polyphony",
-          "widget": "switch",
-          "overlay": "knob"
-        },
-        {
-          "param": "Octave",
-          "widget": "knob"
-        },
-        {
-          "param": "LPG Decay",
-          "widget": "knob"
-        },
-        {
-          "param": "Structure/Harm",
-          "widget": "knob"
-        },
-        {
-          "param": "Bright/Timbre",
-          "widget": "knob"
-        },
-        {
-          "param": "Damping/Morph",
-          "widget": "knob"
-        },
-        {
-          "param": "Position/Color",
-          "widget": "knob"
-        },
-        {
-          "param": "Attack",
-          "widget": "fader"
-        },
-        {
-          "param": "Decay",
-          "widget": "fader"
-        },
-        {
-          "param": "Sustain",
-          "widget": "fader"
-        },
-        {
-          "param": "Release",
-          "widget": "fader"
-        }
-      ]
+     "param": "Model",
+     "widget": "knob",
+     "overlay": "knob"
     },
     {
-      "name": "FILT/MOD",
-      "controls": [
-        {
-          "param": "Cutoff",
-          "widget": "knob"
-        },
-        {
-          "param": "Resonance",
-          "widget": "knob"
-        },
-        {
-          "param": "Slope",
-          "widget": "switch",
-          "overlay": "knob"
-        },
-        {
-          "param": "Filter Env",
-          "widget": "knob"
-        },
-        {
-          "param": "Fenv Attack",
-          "widget": "fader"
-        },
-        {
-          "param": "Fenv Decay",
-          "widget": "fader"
-        },
-        {
-          "param": "Fenv Sustain",
-          "widget": "fader"
-        },
-        {
-          "param": "Fenv Release",
-          "widget": "fader"
-        },
-        {
-          "param": "Vel1 Dest",
-          "widget": "knob",
-          "overlay": "knob"
-        },
-        {
-          "param": "Vel1 Amount",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "Vel2 Dest",
-          "widget": "knob",
-          "overlay": "knob"
-        },
-        {
-          "param": "Vel2 Amount",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "MW Dest",
-          "widget": "knob",
-          "overlay": "knob"
-        },
-        {
-          "param": "MW Amount",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "AT Dest",
-          "widget": "knob",
-          "overlay": "knob"
-        },
-        {
-          "param": "AT Amount",
-          "widget": "knob",
-          "polarity": "bipolar"
-        }
-      ]
+     "param": "Polyphony",
+     "widget": "switch",
+     "overlay": "knob"
     },
     {
-      "name": "FX",
-      "controls": [
-        {
-          "param": "Rev Decay",
-          "widget": "knob"
-        },
-        {
-          "param": "Rev Damping",
-          "widget": "knob"
-        },
-        {
-          "param": "Rev HiPass",
-          "widget": "knob"
-        },
-        {
-          "param": "Reverb",
-          "widget": "knob"
-        },
-        {
-          "param": "Dly Sync",
-          "widget": "switch",
-          "overlay": "knob"
-        },
-        {
-          "param": "Dly Div",
-          "widget": "knob",
-          "overlay": "knob",
-          "visibleWhen": {
-            "param": "Dly Sync",
-            "choice": "Sync"
-          }
-        },
-        {
-          "param": "Dly Time",
-          "widget": "knob",
-          "visibleWhen": {
-            "param": "Dly Sync",
-            "choice": "Free"
-          }
-        },
-        {
-          "param": "Dly Feedback",
-          "widget": "knob"
-        },
-        {
-          "param": "Dly Tone",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "Delay",
-          "widget": "knob"
-        },
-        {
-          "param": "Drive",
-          "widget": "knob"
-        },
-        "empty",
-        {
-          "param": "Chorus Rate",
-          "widget": "knob"
-        },
-        {
-          "param": "Chorus Depth",
-          "widget": "knob"
-        },
-        {
-          "param": "Chorus",
-          "widget": "knob"
-        },
-        "empty"
-      ]
+     "param": "Octave",
+     "widget": "knob"
     },
     {
-      "name": "ENV 3-4",
-      "controls": [
-        {
-          "param": "Env3 Attack",
-          "widget": "fader"
-        },
-        {
-          "param": "Env3 Decay",
-          "widget": "fader"
-        },
-        {
-          "param": "Env3 Sustain",
-          "widget": "fader"
-        },
-        {
-          "param": "Env3 Release",
-          "widget": "fader"
-        },
-        {
-          "param": "Env3 Dest",
-          "widget": "knob",
-          "overlay": "knob"
-        },
-        {
-          "param": "Env3 Amount",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        "empty",
-        "empty",
-        {
-          "param": "Env4 Attack",
-          "widget": "fader"
-        },
-        {
-          "param": "Env4 Decay",
-          "widget": "fader"
-        },
-        {
-          "param": "Env4 Sustain",
-          "widget": "fader"
-        },
-        {
-          "param": "Env4 Release",
-          "widget": "fader"
-        },
-        {
-          "param": "Env4 Dest",
-          "widget": "knob",
-          "overlay": "knob"
-        },
-        {
-          "param": "Env4 Amount",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        "empty",
-        "empty"
-      ]
+     "param": "LPG Decay",
+     "widget": "knob"
     },
     {
-      "name": "LFO 1-2",
-      "controls": [
-        {
-          "param": "LFO1 Wave",
-          "widget": "knob",
-          "overlay": "knob"
-        },
-        {
-          "param": "LFO1 Shape",
-          "widget": "knob"
-        },
-        {
-          "param": "LFO1 Dest",
-          "widget": "knob",
-          "overlay": "knob"
-        },
-        {
-          "param": "LFO1 Amount",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "LFO1 Polarity",
-          "widget": "switch",
-          "overlay": "knob"
-        },
-        {
-          "param": "LFO1 Sync",
-          "widget": "switch",
-          "overlay": "knob"
-        },
-        {
-          "param": "LFO1 Rate",
-          "widget": "knob",
-          "visibleWhen": {
-            "param": "LFO1 Sync",
-            "choice": "Free"
-          }
-        },
-        {
-          "param": "LFO1 Div",
-          "widget": "knob",
-          "overlay": "knob",
-          "visibleWhen": {
-            "param": "LFO1 Sync",
-            "choice": "Sync"
-          }
-        },
-        {
-          "param": "LFO2 Wave",
-          "widget": "knob",
-          "overlay": "knob"
-        },
-        {
-          "param": "LFO2 Shape",
-          "widget": "knob"
-        },
-        {
-          "param": "LFO2 Dest",
-          "widget": "knob",
-          "overlay": "knob"
-        },
-        {
-          "param": "LFO2 Amount",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "LFO2 Polarity",
-          "widget": "switch",
-          "overlay": "knob"
-        },
-        {
-          "param": "LFO2 Sync",
-          "widget": "switch",
-          "overlay": "knob"
-        },
-        {
-          "param": "LFO2 Rate",
-          "widget": "knob",
-          "visibleWhen": {
-            "param": "LFO2 Sync",
-            "choice": "Free"
-          }
-        },
-        {
-          "param": "LFO2 Div",
-          "widget": "knob",
-          "overlay": "knob",
-          "visibleWhen": {
-            "param": "LFO2 Sync",
-            "choice": "Sync"
-          }
-        }
-      ]
+     "param": "Structure/Harm",
+     "widget": "knob"
     },
     {
-      "name": "LFO 3-4",
-      "controls": [
-        {
-          "param": "LFO3 Wave",
-          "widget": "knob",
-          "overlay": "knob"
-        },
-        {
-          "param": "LFO3 Shape",
-          "widget": "knob"
-        },
-        {
-          "param": "LFO3 Dest",
-          "widget": "knob",
-          "overlay": "knob"
-        },
-        {
-          "param": "LFO3 Amount",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "LFO3 Polarity",
-          "widget": "switch",
-          "overlay": "knob"
-        },
-        {
-          "param": "LFO3 Sync",
-          "widget": "switch",
-          "overlay": "knob"
-        },
-        {
-          "param": "LFO3 Rate",
-          "widget": "knob",
-          "visibleWhen": {
-            "param": "LFO3 Sync",
-            "choice": "Free"
-          }
-        },
-        {
-          "param": "LFO3 Div",
-          "widget": "knob",
-          "overlay": "knob",
-          "visibleWhen": {
-            "param": "LFO3 Sync",
-            "choice": "Sync"
-          }
-        },
-        {
-          "param": "LFO4 Wave",
-          "widget": "knob",
-          "overlay": "knob"
-        },
-        {
-          "param": "LFO4 Shape",
-          "widget": "knob"
-        },
-        {
-          "param": "LFO4 Dest",
-          "widget": "knob",
-          "overlay": "knob"
-        },
-        {
-          "param": "LFO4 Amount",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "LFO4 Polarity",
-          "widget": "switch",
-          "overlay": "knob"
-        },
-        {
-          "param": "LFO4 Sync",
-          "widget": "switch",
-          "overlay": "knob"
-        },
-        {
-          "param": "LFO4 Rate",
-          "widget": "knob",
-          "visibleWhen": {
-            "param": "LFO4 Sync",
-            "choice": "Free"
-          }
-        },
-        {
-          "param": "LFO4 Div",
-          "widget": "knob",
-          "overlay": "knob",
-          "visibleWhen": {
-            "param": "LFO4 Sync",
-            "choice": "Sync"
-          }
-        }
-      ]
+     "param": "Bright/Timbre",
+     "widget": "knob"
+    },
+    {
+     "param": "Damping/Morph",
+     "widget": "knob"
+    },
+    {
+     "param": "Position/Color",
+     "widget": "knob"
+    },
+    {
+     "param": "Attack",
+     "widget": "fader"
+    },
+    {
+     "param": "Decay",
+     "widget": "fader"
+    },
+    {
+     "param": "Sustain",
+     "widget": "fader"
+    },
+    {
+     "param": "Release",
+     "widget": "fader"
+    },
+    {
+     "param": "Cutoff",
+     "widget": "knob"
+    },
+    {
+     "param": "Resonance",
+     "widget": "knob"
+    },
+    {
+     "param": "Slope",
+     "widget": "switch",
+     "overlay": "knob"
+    },
+    {
+     "param": "Filter Env",
+     "widget": "knob"
     }
-  ]
+   ]
+  },
+  {
+   "name": "FILT/MOD",
+   "controls": [
+    {
+     "param": "Fenv Attack",
+     "widget": "fader"
+    },
+    {
+     "param": "Fenv Decay",
+     "widget": "fader"
+    },
+    {
+     "param": "Fenv Sustain",
+     "widget": "fader"
+    },
+    {
+     "param": "Fenv Release",
+     "widget": "fader"
+    },
+    {
+     "param": "Vel1 Dest",
+     "widget": "knob",
+     "overlay": "knob"
+    },
+    {
+     "param": "Vel1 Amount",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "Vel2 Dest",
+     "widget": "knob",
+     "overlay": "knob"
+    },
+    {
+     "param": "Vel2 Amount",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "MW Dest",
+     "widget": "knob",
+     "overlay": "knob"
+    },
+    {
+     "param": "MW Amount",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "AT Dest",
+     "widget": "knob",
+     "overlay": "knob"
+    },
+    {
+     "param": "AT Amount",
+     "widget": "knob",
+     "polarity": "bipolar"
+    }
+   ]
+  },
+  {
+   "name": "ENV 3-4",
+   "controls": [
+    {
+     "param": "Env3 Attack",
+     "widget": "fader"
+    },
+    {
+     "param": "Env3 Decay",
+     "widget": "fader"
+    },
+    {
+     "param": "Env3 Sustain",
+     "widget": "fader"
+    },
+    {
+     "param": "Env3 Release",
+     "widget": "fader"
+    },
+    "empty",
+    "empty",
+    {
+     "param": "Env3 Dest",
+     "widget": "knob",
+     "overlay": "knob"
+    },
+    {
+     "param": "Env3 Amount",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "Env4 Attack",
+     "widget": "fader"
+    },
+    {
+     "param": "Env4 Decay",
+     "widget": "fader"
+    },
+    {
+     "param": "Env4 Sustain",
+     "widget": "fader"
+    },
+    {
+     "param": "Env4 Release",
+     "widget": "fader"
+    },
+    "empty",
+    "empty",
+    {
+     "param": "Env4 Dest",
+     "widget": "knob",
+     "overlay": "knob"
+    },
+    {
+     "param": "Env4 Amount",
+     "widget": "knob",
+     "polarity": "bipolar"
+    }
+   ]
+  },
+  {
+   "name": "LFO 1-2",
+   "controls": [
+    {
+     "param": "LFO1 Wave",
+     "widget": "knob",
+     "overlay": "knob"
+    },
+    {
+     "param": "LFO1 Shape",
+     "widget": "knob"
+    },
+    {
+     "param": "LFO1 Dest",
+     "widget": "knob",
+     "overlay": "knob"
+    },
+    {
+     "param": "LFO1 Amount",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "LFO1 Polarity",
+     "widget": "switch",
+     "overlay": "knob"
+    },
+    {
+     "param": "LFO1 Sync",
+     "widget": "switch",
+     "overlay": "knob"
+    },
+    {
+     "param": "LFO1 Rate",
+     "widget": "knob",
+     "visibleWhen": {
+      "param": "LFO1 Sync",
+      "choice": "Free"
+     }
+    },
+    {
+     "param": "LFO1 Div",
+     "widget": "knob",
+     "overlay": "knob",
+     "visibleWhen": {
+      "param": "LFO1 Sync",
+      "choice": "Sync"
+     }
+    },
+    {
+     "param": "LFO2 Wave",
+     "widget": "knob",
+     "overlay": "knob"
+    },
+    {
+     "param": "LFO2 Shape",
+     "widget": "knob"
+    },
+    {
+     "param": "LFO2 Dest",
+     "widget": "knob",
+     "overlay": "knob"
+    },
+    {
+     "param": "LFO2 Amount",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "LFO2 Polarity",
+     "widget": "switch",
+     "overlay": "knob"
+    },
+    {
+     "param": "LFO2 Sync",
+     "widget": "switch",
+     "overlay": "knob"
+    },
+    {
+     "param": "LFO2 Rate",
+     "widget": "knob",
+     "visibleWhen": {
+      "param": "LFO2 Sync",
+      "choice": "Free"
+     }
+    },
+    {
+     "param": "LFO2 Div",
+     "widget": "knob",
+     "overlay": "knob",
+     "visibleWhen": {
+      "param": "LFO2 Sync",
+      "choice": "Sync"
+     }
+    }
+   ]
+  },
+  {
+   "name": "LFO 3-4",
+   "controls": [
+    {
+     "param": "LFO3 Wave",
+     "widget": "knob",
+     "overlay": "knob"
+    },
+    {
+     "param": "LFO3 Shape",
+     "widget": "knob"
+    },
+    {
+     "param": "LFO3 Dest",
+     "widget": "knob",
+     "overlay": "knob"
+    },
+    {
+     "param": "LFO3 Amount",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "LFO3 Polarity",
+     "widget": "switch",
+     "overlay": "knob"
+    },
+    {
+     "param": "LFO3 Sync",
+     "widget": "switch",
+     "overlay": "knob"
+    },
+    {
+     "param": "LFO3 Rate",
+     "widget": "knob",
+     "visibleWhen": {
+      "param": "LFO3 Sync",
+      "choice": "Free"
+     }
+    },
+    {
+     "param": "LFO3 Div",
+     "widget": "knob",
+     "overlay": "knob",
+     "visibleWhen": {
+      "param": "LFO3 Sync",
+      "choice": "Sync"
+     }
+    },
+    {
+     "param": "LFO4 Wave",
+     "widget": "knob",
+     "overlay": "knob"
+    },
+    {
+     "param": "LFO4 Shape",
+     "widget": "knob"
+    },
+    {
+     "param": "LFO4 Dest",
+     "widget": "knob",
+     "overlay": "knob"
+    },
+    {
+     "param": "LFO4 Amount",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "LFO4 Polarity",
+     "widget": "switch",
+     "overlay": "knob"
+    },
+    {
+     "param": "LFO4 Sync",
+     "widget": "switch",
+     "overlay": "knob"
+    },
+    {
+     "param": "LFO4 Rate",
+     "widget": "knob",
+     "visibleWhen": {
+      "param": "LFO4 Sync",
+      "choice": "Free"
+     }
+    },
+    {
+     "param": "LFO4 Div",
+     "widget": "knob",
+     "overlay": "knob",
+     "visibleWhen": {
+      "param": "LFO4 Sync",
+      "choice": "Sync"
+     }
+    }
+   ]
+  },
+  {
+   "name": "FX",
+   "controls": [
+    {
+     "param": "Drive",
+     "widget": "knob"
+    },
+    {
+     "param": "Chorus Rate",
+     "widget": "knob"
+    },
+    {
+     "param": "Chorus Depth",
+     "widget": "knob"
+    },
+    {
+     "param": "Chorus",
+     "widget": "knob"
+    },
+    {
+     "param": "Rev Decay",
+     "widget": "knob"
+    },
+    {
+     "param": "Rev Damping",
+     "widget": "knob"
+    },
+    {
+     "param": "Rev HiPass",
+     "widget": "knob"
+    },
+    {
+     "param": "Reverb",
+     "widget": "knob"
+    },
+    {
+     "param": "Dly Time",
+     "widget": "knob",
+     "visibleWhen": {
+      "param": "Dly Div",
+      "choice": "Free"
+     }
+    },
+    {
+     "param": "Dly Feedback",
+     "widget": "knob"
+    },
+    {
+     "param": "Dly Tone",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "Delay",
+     "widget": "knob"
+    },
+    {
+     "param": "Dly Div",
+     "widget": "knob",
+     "overlay": "knob"
+    }
+   ]
+  }
+ ]
 }

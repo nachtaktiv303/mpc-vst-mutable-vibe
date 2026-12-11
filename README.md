@@ -15,7 +15,7 @@ sequencer, turns with the Q-Links, and saves with the project, with its own touc
   and `P:` (Plaits). The four macro knobs carry both names, Rings first and Plaits second: Structure/Harm,
   Bright/Timbre, Damping/Morph, Position/Color (Harmonics, Timbre, Morph, LPG Color on Plaits engines).
 - **State-variable filter** — cutoff, resonance, dedicated filter envelope, 12/24 dB slope.
-- **Effects** — reverb, tape delay (free or tempo-synced), chorus, drive.
+- **Effects** — drive, chorus, then reverb and tape delay (one Division selector: Free or a tempo-synced note value).
 - **Full modulation** — amp env, filter env, 2 assignable envelopes, **4 LFOs** (free or
   tempo-synced, uni/bipolar, per-destination), 2 velocity-mod slots, mod-wheel and aftertouch,
   all through a mod matrix.

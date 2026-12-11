@@ -1,0 +1,248 @@
+{
+  "captions": {
+    "Polyphony": [
+      "1",
+      "2",
+      "3",
+      "4"
+    ]
+  },
+  "pages": {
+    "SYNTH": [
+      {
+        "title": "Engine",
+        "rows": [
+          0
+        ],
+        "style": "divider"
+      },
+      {
+        "title": "Timbre",
+        "rows": [
+          1
+        ],
+        "style": "divider"
+      },
+      {
+        "title": "Amp Env",
+        "rows": [
+          2
+        ],
+        "style": "divider"
+      },
+      {
+        "title": "Filter",
+        "rows": [
+          3
+        ],
+        "style": "divider"
+      }
+    ],
+    "FILT/MOD": [
+      {
+        "title": "Filter Env (ENV 2)",
+        "rows": [
+          0
+        ],
+        "style": "divider"
+      },
+      {
+        "title": "Velocity Mod 1 / 2",
+        "rows": [
+          1
+        ],
+        "style": "divider"
+      },
+      {
+        "title": "Mod Wheel / Aftertouch",
+        "rows": [
+          2
+        ],
+        "style": "divider"
+      }
+    ],
+    "ENV 3-4": [
+      {
+        "title": "Env 3",
+        "rows": [
+          0,
+          1
+        ],
+        "style": "divider"
+      },
+      {
+        "title": "Env 4",
+        "rows": [
+          2,
+          3
+        ],
+        "style": "divider"
+      }
+    ],
+    "LFO 1-2": [
+      {
+        "title": "LFO 1",
+        "rows": [
+          0,
+          1
+        ],
+        "style": "divider"
+      },
+      {
+        "title": "LFO 2",
+        "rows": [
+          2,
+          3
+        ],
+        "style": "divider"
+      }
+    ],
+    "LFO 3-4": [
+      {
+        "title": "LFO 3",
+        "rows": [
+          0,
+          1
+        ],
+        "style": "divider"
+      },
+      {
+        "title": "LFO 4",
+        "rows": [
+          2,
+          3
+        ],
+        "style": "divider"
+      }
+    ],
+    "FX": [
+      {
+        "title": "Drive",
+        "rows": [
+          0
+        ],
+        "style": "divider"
+      },
+      {
+        "title": "Chorus",
+        "rows": [
+          1
+        ],
+        "style": "divider"
+      },
+      {
+        "title": "Reverb",
+        "rows": [
+          2
+        ],
+        "style": "divider"
+      },
+      {
+        "title": "Delay",
+        "rows": [
+          3
+        ],
+        "style": "divider"
+      }
+    ]
+  },
+  "colours": {
+    "seg_on": "ff0b97a8",
+    "seg_on_line": "ff07616c",
+    "brand": "ff1c1c1c"
+  },
+  "brand": "Mutable Vibe",
+  "band": {
+    "height": 15,
+    "ink": "ff1c1c1c",
+    "paper": "ffececec",
+    "titleGap": [
+      572,
+      708
+    ]
+  },
+  "positions": {
+    "FX": {
+      "Drive": [
+        983,
+        45,
+        278
+      ],
+      "Chorus Rate": [
+        23,
+        196,
+        278
+      ],
+      "Chorus Depth": [
+        343,
+        196,
+        278
+      ],
+      "Chorus": [
+        983,
+        196,
+        278
+      ],
+      "Rev Decay": [
+        23,
+        346,
+        278
+      ],
+      "Rev Damping": [
+        343,
+        346,
+        278
+      ],
+      "Rev HiPass": [
+        663,
+        346,
+        278
+      ],
+      "Reverb": [
+        983,
+        346,
+        278
+      ],
+      "Dly Div": [
+        23,
+        497,
+        170
+      ],
+      "Dly Time": [
+        245,
+        497,
+        278
+      ],
+      "Dly Feedback": [
+        493,
+        497,
+        278
+      ],
+      "Dly Tone": [
+        738,
+        497,
+        278
+      ],
+      "Delay": [
+        983,
+        497,
+        278
+      ]
+    }
+  },
+  "narrow": [
+    "Dly Div"
+  ],
+  "onlyWhen": {
+    "LPG Decay": {
+      "param": "Model",
+      "from": 6,
+      "to": 19
+    },
+    "Polyphony": {
+      "param": "Model",
+      "from": 0,
+      "to": 5
+    }
+  }
+}

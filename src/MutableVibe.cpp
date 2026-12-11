@@ -371,8 +371,8 @@ static void apply(state_t *s, const char *key, double v) {
             s->octaveSemis = semis;
         }
     }
-    else if (!strcmp(key, "delaySync"))  { s->delaySync = (v >= 0.5) ? 1 : 0; }
-    else if (!strcmp(key, "delayDiv"))   { int d = (int)(v + 0.5); s->delayDiv = (d < 0 ? 0 : (d > 6 ? 6 : d)); }
+    else if (!strcmp(key, "delayDiv"))   { int d = (int)(v + 0.5); d = (d < 0 ? 0 : (d > 7 ? 7 : d));   /* 0 = free, 1..7 = divisions */
+                                           s->delaySync = d > 0; if (d > 0) s->delayDiv = d - 1; }
 }
 
 static state_t *create() {
@@ -450,7 +450,7 @@ static state_t *create() {
     /* Global / performance params */
     s->bpm = 120.f;
     apply(s, "lpgDecay", 1.0);   apply(s, "polyphony", 3.0);  apply(s, "octave", 0.0);   /* poly index 3 = 4 voices */
-    apply(s, "delaySync", 1.0);  apply(s, "delayDiv", 2.0);   /* default synced */
+    apply(s, "delayDiv", 3.0);   /* default synced */
     s->cutoffSmooth_ = s->filterCutoff;
     s->delayTimeCur  = s->delayTime;
     return s;
@@ -679,6 +679,10 @@ static void render(state_t *s, float *outL, float *outR, int frames) {
             filter_process(s->filter, mix, mix, c);
         }
 
+        /* Insert effects first (saturation, then chorus), both in place: the sends below tap their output. */
+        sat_process(s->sat, mix, c);
+        chorus_process(s->chorus, mix, mix, c);
+
         /* Reverb send: dry=0 so reverb_process yields wet only, added back onto the dry mix */
         for (int i = 0; i < n2; i++) rvb[i] = mix[i];
         reverb_process(s->reverb, rvb, rvb, c);
@@ -688,10 +692,6 @@ static void render(state_t *s, float *outL, float *outR, int frames) {
         for (int i = 0; i < n2; i++) snd[i] = mix[i] * s->delayWet;
         delay_process(s->delay, snd, dly, c);
         for (int i = 0; i < n2; i++) mix[i] += dly[i];
-
-        /* Chorus (internal wet) then Saturation, both in place */
-        chorus_process(s->chorus, mix, mix, c);
-        sat_process(s->sat, mix, c);
 
         for (int i = 0; i < c; i++) {
             float l = master_clip(mix[i * 2]);
@@ -717,7 +717,7 @@ const std::vector<std::string> kModelNames = { "R: Modal", "R: Sympathetic", "R:
     "R: Quantized", "R: Reverb String", "P: VA VCF", "P: Phase Dist", "P: Wave Terrain", "P: String Machine",
     "P: Chiptune", "P: Virtual Analog", "P: Waveshaping", "P: FM", "P: Additive", "P: Wavetable", "P: Chord",
     "P: Swarm", "P: String", "P: Modal Synth" };
-const std::vector<std::string> kDelayDivNames = { "1/16", "1/8", "1/8.", "1/4", "1/4.", "1/2", "1/1" };
+const std::vector<std::string> kDelayDivNames = { "Free", "1/16", "1/8", "1/8.", "1/4", "1/4.", "1/2", "1/1" };
 const std::vector<std::string> kLfoDivNames   = { "1/16", "1/8", "1/4", "1/2", "1/1", "2/1", "4/1" };
 const std::vector<std::string> kWaveNames     = { "Sine", "Saw-Tri", "Fold", "Square", "S&H" };
 
@@ -792,8 +792,7 @@ public:
         pct("reverbDamping", "Rev Damping", "reverbDamping", 0.f);
         pct("reverbHipass", "Rev HiPass", "reverbHipass", 0.f);
         pct("reverbWet", "Reverb", "reverbWet", 0.f);
-        choice("delaySync", "Dly Sync", "delaySync", {"Free", "Sync"}, 1);
-        choice("delayDiv", "Dly Div", "delayDiv", kDelayDivNames, 3);
+        choice("delayDiv", "Dly Div", "delayDiv", kDelayDivNames, 4);
         specs_.push_back({S::Log, "delayTime", "Dly Time", "delayTime", 10.f, 2000.f, 300.f, "ms", 0, 1.f, 1.f, 0.f, {}, false});
         pct("delayFeedback", "Dly Feedback", "delayFeedback", 30.f);
         specs_.push_back({S::Float, "delayTone", "Dly Tone", "delayTone", -100.f, 100.f, 0.f, "", 0, 1.f, 0.005f, 100.f, {}, false});
@@ -898,7 +897,7 @@ public:
         }
     }
 
-    // Value text for the delay time while synced is handled by the page (Time hides when Sync is on).
+    // Value text for the delay time while synced is handled by the page (Time shows only while Dly Div is "Free").
 private:
     void pushParams(double bpm)
     {
