@@ -1,8 +1,11 @@
-import json, shutil, os
-import sys
-S=os.environ.get('WORK','.')
-D=sys.argv[1]   # the skin's "Plugin Skins" folder
-P=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../vst/params.json'))); P=P.get('params',P) if isinstance(P,dict) else P
+#!/usr/bin/env python3
+"""Run by the port builder after the skin is built: python3 skin_post.py <skin folder>.
+ - Q-Link banks follow the screen rows on the MPC Live III (Bank Direction RowTopDown, Q13-16 = top row)
+ - POLYPHONY is only shown for the Rings models, LPG DECAY only for the Plaits models
+Fails if a page or control it needs is missing."""
+import json, os, sys
+D=os.path.join(sys.argv[1],'Plugin Skins')
+P=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'params.json'))); P=P.get('params',P) if isinstance(P,dict) else P
 idx={p['key']:i for i,p in enumerate(P)}
 def lfo(n): return [[f'lfo{n}Rate',f'lfo{n}Shape',f'lfo{n}Amount',f'lfo{n}Sync'],[f'lfo{n}Div',f'lfo{n}Wave',f'lfo{n}Target',f'lfo{n}Bipolar']]
 def adsr(p): return [p+'Attack',p+'Decay',p+'Sustain',p+'Release']
@@ -20,9 +23,6 @@ def qmap(bs):
     for b,keys in enumerate(bs):
         for i,k in enumerate(keys): q[13-4*b+i]=idx[k]
     return {f'Q-Link {n}':q[n] for n in range(1,17)}
-os.makedirs(S+'/altbak',exist_ok=True)
-for f in ('Q-Links.json','Q-Links - 8by1.json','TUI.json'):
-    if not os.path.exists(f'{S}/altbak/{f}'): shutil.copy(f'{D}/{f}',f'{S}/altbak/{f}')
 for f in ('Q-Links.json','Q-Links - 8by1.json'):
     d=json.load(open(f'{D}/{f}')); m=d['Screen Mode Q-Links']['map']
     assert {(e['Tab'],e['SubTab']) for e in m}==set(banks)
@@ -47,3 +47,4 @@ def walk(o):
         for v in o: walk(v)
 walk(t); json.dump(t,open(D+'/TUI.json','w'),indent=4)
 print('hidden rules added to',n,'components')
+assert n>=2, 'POLYPHONY / LPG DECAY controls not found in TUI.json'

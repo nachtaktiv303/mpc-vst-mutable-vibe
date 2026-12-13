@@ -1,26 +1,27 @@
-# Classic 0.9 branch: old skin, Gen2 build (work in progress, not released)
+# Classic line (1.2.x): the 0.9.3 skin and engine, now with a Gen2 build
 
-Branched from `mutable-vibe-vst-v0.9.3`. The author prefers this skin to the 1.1.0 (Akai SDK) one.
-State on 2026-12-11, tested by hand on an MPC Live III (MPC OS 3.10.1) as a side-by-side test plugin
-("Mutable Vibe Alt", uid `MtVa`). A release has to keep the 0.9.3 name and uid `MtVb` so old projects load.
+The SDK port (Akai's MPC Plugin SDK, 1.1.0) lives on the branch `sdk-port`; it was never published. This line (branch `classic-0.9`,
+to become `main`) keeps the original open-mpc wrapper build and look and adds an aarch64 build for Gen2 (`targets` in `vst/vst.json`).
+Name `Mutable Vibe`, uid `MtVb` (as 0.9.3, so old projects load).
 
-## In the source
+## In the source since 0.9.3
 - Drive and chorus run before the reverb and delay sends (old projects with drive sound different).
-- LPG Decay works as a modulation destination (not yet checked by ear).
-- Sample-accurate MIDI (`defines` in `vst/vst.json`; measured on device).
-- `refresh_display` on the two-way switches (did not fix the Q-Link display by itself; the wrapper patch did).
+- LPG Decay works as a modulation destination; sample-accurate MIDI (`defines` in `vst/vst.json`, measured on device).
+- `refresh_display` on the two-way switches; POLYPHONY is a detent (`qlink_ticks: 3`) so 2 and 3 voices can be hit with a Q-Link.
+- `vst/skin_post.py` (run by the builder after the skin is generated): Q-Link banks = screen rows (`RowTopDown`, Q13-16 top row),
+  POLYPHONY shown only for Rings models, LPG DECAY only for Plaits models. Fails when a page or control is missing.
 
-## Not in the build pipeline yet (`tools/classic/`)
-- `wrapper-two-way-switch.patch`: open-mpc wrapper (commit 10ffa294): report a settled two-way switch back to
-  the host, otherwise the Q-Link display shows the opposite state. Confirmed on device. Propose upstream.
-- `fix_skin.py`: applied to the 0.9.3 skin after generation. Q-Link banks = screen rows
-  (`RowTopDown`, Q13-16 top row); Polyphony only for Rings models, LPG Decay only for Plaits.
-- `build_aarch64.sh`: local Zig build used for the test (no Docker). The params header comes from
-  `gen_vst.py vst/vst.json --params-h`; the skin was taken from the 0.9.3 release zip.
-- Paths in the two scripts were generalised afterwards and not re-run.
+## Wrapper
+`nachtaktiv303/mpc-vst-plugins`, branch `classic-wrapper-fix` = open-mpc `10ffa294` plus one commit that reports the value a Q-Link
+nudge settled on back to the host (options, whole numbers: POLY, OCTAVE, model, switches). Without it MPC's Q-Link display lags one
+step behind. Pin = `62f08a4021f271b4cf97ae1ad31bdf2ce44a0f04` (`.github/workflows/release.yml`); push that branch before running the
+workflow. The same change as a patch: `tools/classic/wrapper-two-way-switch.patch`.
+
+## Local Gen2 build and device test (no Docker)
+`tools/classic/build_aarch64.sh` builds the .so with zig for the Live III (see the header for the work directory layout). Gen2 plugins
+live as a folder in `<drive>/VST2 Plugins/` (`plugin.json` + `.so` + `Plugin Skins/`). Stop the MPC program (`systemctl stop acvs`)
+before replacing a loaded `.so`: overwriting it in place crashes MPC with SIGBUS ("recovered from an internal error").
 
 ## Open
-- Build armv7 as well (Gen1, MPC OS 3.9) and release through the normal workflow.
-- Vibe FX and Dub Station: old versions not yet tried on Gen2.
-- 1.1.0 is released; catalog PRs open-mpc/mpc-vst-plugins #1536-#1538 await changes
-  (real page screenshot, drop "for Gen1 and Gen2"; #1538 name decision by maintainers).
+- Run the release workflow as a dry run and compare the previews with `screenshots/`; install the Gen2 zip on the Live III.
+- `tested.json`: add the Live III entry once the release zip has been tested.

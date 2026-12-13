@@ -1,20 +1,20 @@
-# Mutable Vibe MPC
+# Mutable Vibe
 
 **A native Akai MPC OS instrument built on Mutable Instruments Rings + Plaits.**
-Version **0.9** (public preview).
+Version **1.2** (Gen1 and Gen2).
 
-Mutable Vibe MPC brings the *Rings* resonator and the *Plaits* macro-oscillator into a
+Mutable Vibe brings the *Rings* resonator and the *Plaits* macro-oscillator into a
 single VST2 instrument that runs **inside MPC OS** — no bridge, no background app. It plays
 from pads, keys and the sequencer, turns with the Q-Links, and saves with the project, with
 its own native MPC touchscreen pages.
 
-> Built with the [mpc-vst-plugins](https://github.com/sd88me/mpc-vst-plugins) porting kit.
+> Built with the [mpc-vst-plugins](https://github.com/open-mpc/mpc-vst-plugins) porting kit.
 
-![Overview](preview_0.png)
-![Envelopes](preview_1.png)
-![LFOs](preview_2.png)
-![Effects](preview_3.png)
-![Modulation](preview_4.png)
+![Overview](screenshots/mutable-vibe_p1.png)
+![Envelopes](screenshots/mutable-vibe_p2.png)
+![LFOs](screenshots/mutable-vibe_p3.png)
+![Effects](screenshots/mutable-vibe_p4.png)
+![Modulation](screenshots/mutable-vibe_p5.png)
 
 ## What's in it
 
@@ -35,17 +35,19 @@ its own native MPC touchscreen pages.
 
 ## Status
 
-**Tested only on the MPC One (1st generation / Gen1).** That is the single device it has run
-on so far. Other Gen1 MPC OS devices (Live, X, Key, Force) run the same `MPC` program and are
-*expected* to behave the same, but this is **unverified** — reports welcome. Gen2 devices
-(e.g. Live III) are reported to be more locked down and are not supported.
+Two builds ship in every release: `*-mpc-armv7.zip` for **Gen1** (MPC One, Live, X, Key 61, Force) and
+`*-mpc-aarch64.zip` for **Gen2** (Live III and kin, MPC OS 3.10.1 and later).
 
-This is a **0.9 preview**: it works and sounds good, but a couple of edges are still being
-smoothed (fast Rings chord voicing; see the tracker).
+Tested on the MPC One (Gen1, MPC OS 3.9) and on the MPC Live III (Gen2, MPC OS 3.10.1). Other devices of
+the same generation run the same `MPC` program and are *expected* to behave the same — reports welcome.
+
+Since 0.9: drive and chorus now sit before the reverb and delay sends, LPG Decay can be a modulation
+target, MIDI timing is sample-accurate, POLYPHONY is only shown for the Rings models and LPG DECAY only
+for the Plaits models, and the Q-Links follow the screen rows.
 
 ## Build & install
 
-This port builds with the [mpc-vst-plugins](https://github.com/sd88me/mpc-vst-plugins) kit. Check
+This port builds with the [mpc-vst-plugins](https://github.com/open-mpc/mpc-vst-plugins) kit. Check
 the kit out next to this repo as a sibling named `mpc-vst`, then from this repo's root:
 
 ```sh
