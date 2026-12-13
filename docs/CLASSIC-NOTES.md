@@ -1,7 +1,6 @@
 # Classic line (1.2.x): the 0.9.3 skin and engine, now with a Gen2 build
 
-The SDK port (Akai's MPC Plugin SDK, 1.1.0) lives on the branch `sdk-port`; it was never published. This line (branch `classic-0.9`,
-to become `main`) keeps the original open-mpc wrapper build and look and adds an aarch64 build for Gen2 (`targets` in `vst/vst.json`).
+This line keeps the original open-mpc wrapper build and look and adds an aarch64 build for Gen2 (`targets` in `vst/vst.json`).
 Name `Mutable Vibe`, uid `MtVb` (as 0.9.3, so old projects load).
 
 ## In the source since 0.9.3

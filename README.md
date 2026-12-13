@@ -5,8 +5,7 @@ Version **1.2** (Gen1 and Gen2).
 
 Mutable Vibe brings the *Rings* resonator and the *Plaits* macro-oscillator into a
 single VST2 instrument that runs **inside MPC OS** — no bridge, no background app. It plays
-from pads, keys and the sequencer, turns with the Q-Links, and saves with the project, with
-its own native MPC touchscreen pages.
+from pads, keys and the sequencer, and saves with the project, with its own native MPC pages.
 
 > Built with the [mpc-vst-plugins](https://github.com/open-mpc/mpc-vst-plugins) porting kit.
 
@@ -28,8 +27,7 @@ its own native MPC touchscreen pages.
   tempo-synced, uni/bipolar, per-destination), 2 velocity-mod slots, mod-wheel and aftertouch,
   all through a mod matrix.
 - **Polyphony**, octave shift, tempo sync, per-voice velocity.
-- **5 touchscreen pages** in the Mutable Instruments style — OVERVIEW / ENVELOPES / LFOS /
-  EFFECTS / MOD — with a matching Q-Link map.
+- **5 pages** in the Mutable Instruments style — OVERVIEW / ENVELOPES / LFOS / EFFECTS / MOD.
 
 95 skinned parameters across the five pages.
 
@@ -43,7 +41,7 @@ the same generation run the same `MPC` program and are *expected* to behave the 
 
 Since 0.9: drive and chorus now sit before the reverb and delay sends, LPG Decay can be a modulation
 target, MIDI timing is sample-accurate, POLYPHONY is only shown for the Rings models and LPG DECAY only
-for the Plaits models, and the Q-Links follow the screen rows.
+for the Plaits models.
 
 ## Build & install
 
