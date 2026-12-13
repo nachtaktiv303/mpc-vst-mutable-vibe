@@ -20,13 +20,13 @@ on:
 
 jobs:
   vst:
-    uses: nachtaktiv303/mpc-vst-plugins/.github/workflows/vst-release.yml@d976bbbfc191c0bd701f7130f615f72c2923b6dc
+    uses: nachtaktiv303/mpc-vst-plugins/.github/workflows/vst-release.yml@02ecdff82640df187976dde4845b4e737689ea0c
     permissions:
       contents: write
     with:
       tag: mutable-vibe-vst-v${{ inputs.version }}
       version: ${{ inputs.version }}
-      tools_ref: d976bbbfc191c0bd701f7130f615f72c2923b6dc
+      tools_ref: 02ecdff82640df187976dde4845b4e737689ea0c
       vst_dir: vst
       build: vst/build.sh
       host_test: '"$MPC_VST/tools/test_port.sh" vst/vst.json'
