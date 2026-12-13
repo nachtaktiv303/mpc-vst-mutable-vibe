@@ -758,7 +758,7 @@
       "dynamic_display": true
     },
     {
-      "key": "polyphony",
+      "key": "polyphony", "qlink_ticks": 3,
       "name": "POLYPHONY",
       "options": [
         "1",
