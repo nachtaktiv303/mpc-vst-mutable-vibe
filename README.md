@@ -1,5 +1,7 @@
 # Mutable Vibe
 
+![Mutable Vibe](screenshots/mutable-vibe_title.png)
+
 **A native Akai MPC OS instrument built on Mutable Instruments Rings + Plaits.**
 Version **1.2** (Gen1 and Gen2).
 

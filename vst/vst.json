@@ -2,7 +2,7 @@
   "name": "Mutable Vibe",
   "vendor": "nachtaktiv303",
   "uid": "MtVb",
-  "version": 1200,
+  "version": 1210,
   "so": "mutable_vibe_mpc.so",
   "targets": ["armv7", "aarch64"],
   "skin_post": "skin_post.py",

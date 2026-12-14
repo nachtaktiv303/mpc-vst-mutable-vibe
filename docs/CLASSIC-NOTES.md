@@ -10,11 +10,11 @@ Name `Mutable Vibe`, uid `MtVb` (as 0.9.3, so old projects load).
 - `vst/skin_post.py` (run by the builder after the skin is generated): Q-Link banks = screen rows (`RowTopDown`, Q13-16 top row),
   POLYPHONY shown only for Rings models, LPG DECAY only for Plaits models. Fails when a page or control is missing.
 
-## Wrapper
-`nachtaktiv303/mpc-vst-plugins`, branch `classic-wrapper-fix` = open-mpc `10ffa294` plus one commit that reports the value a Q-Link
-nudge settled on back to the host (options, whole numbers: POLY, OCTAVE, model, switches). Without it MPC's Q-Link display lags one
-step behind. Pin = `d976bbbfc191c0bd701f7130f615f72c2923b6dc` (`.github/workflows/release.yml`); push that branch before running the
-workflow. The same change as a patch: `tools/classic/wrapper-two-way-switch.patch`.
+## Wrapper and release tool (1.2.1)
+`nachtaktiv303/mpc-vst-plugins`, branch `classic-wrapper-fix-2` = open-mpc `a689c37a` plus one commit that reports the value a Q-Link
+nudge settled on back to the host (options, whole numbers: POLY, OCTAVE, model, switches). Upstream writes `plugin.json` and the Gen2
+`INSTALL.md` itself now, so the two earlier `release.py` backports are gone. Pin = `7ea3b68a36c8596541a9c8adbd8d354aaa116ee6`
+(`.github/workflows/release.yml`); push that branch before running the workflow. The zips carry `LICENSE` through the `extra` input.
 
 ## Local Gen2 build and device test (no Docker)
 `tools/classic/build_aarch64.sh` builds the .so with zig for the Live III (see the header for the work directory layout). Gen2 plugins

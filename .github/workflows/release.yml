@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version for the zip and INSTALL.md, e.g. 1.2.0
+        description: Version for the zip and INSTALL.md, e.g. 1.2.1
         type: string
         required: true
       dry_run:
@@ -20,17 +20,18 @@ on:
 
 jobs:
   vst:
-    uses: nachtaktiv303/mpc-vst-plugins/.github/workflows/vst-release.yml@02ecdff82640df187976dde4845b4e737689ea0c
+    uses: nachtaktiv303/mpc-vst-plugins/.github/workflows/vst-release.yml@7ea3b68a36c8596541a9c8adbd8d354aaa116ee6
     permissions:
       contents: write
     with:
       tag: mutable-vibe-vst-v${{ inputs.version }}
       version: ${{ inputs.version }}
-      tools_ref: 02ecdff82640df187976dde4845b4e737689ea0c
+      tools_ref: 7ea3b68a36c8596541a9c8adbd8d354aaa116ee6
       vst_dir: vst
       build: vst/build.sh
       host_test: '"$MPC_VST/tools/test_port.sh" vst/vst.json'
       about: "Mutable Instruments Rings + Plaits in one synth: 6 resonator models and 14 melodic macro-oscillator engines, with filter, FX, 4 envelopes, 4 LFOs, a mod matrix and tempo sync."
       plugin_id: mutable-vibe
       license: MIT
+      extra: LICENSE:LICENSE
       dry_run: ${{ inputs.dry_run }}
