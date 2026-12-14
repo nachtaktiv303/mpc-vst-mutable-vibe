@@ -7,7 +7,7 @@
   "targets": ["armv7", "aarch64"],
   "skin_post": "skin_post.py",
   "params": "params.json",
-  "defines": {"SAMPLE_ACCURATE": 1},
+  "defines": {"SAMPLE_ACCURATE": 1, "OPTION_ANSWER_INDEX": 1},
   "layout": "layout.conf",
   "art": "html",
   "build": {
